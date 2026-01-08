@@ -1,0 +1,21 @@
+# Spring Boot backend
+**/target/
+**/.mvn/
+**/*.log
+
+# Angular frontend
+agriculture-frontend/node_modules/
+agriculture-frontend/dist/
+agriculture-frontend/.angular/
+
+# IDE
+.vscode/
+.idea/
+.metadata/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# ZIP files
+*.zip

@@ -1,0 +1,54 @@
+version: '3.8'
+
+services:
+  auth-mysql:
+    image: mysql:8.0
+    container_name: auth-mysql
+    environment:
+      MYSQL_DATABASE: auth_db
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+    ports:
+      - "3308:3306"
+    volumes:
+      - auth-mysql-data:/var/lib/mysql
+      - ./mysql-init:/docker-entrypoint-initdb.d
+    networks:
+      - agriculture-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+
+  auth-service:
+    build: .
+    container_name: auth-service
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://auth-mysql:3306/auth_db?createDatabaseIfNotExist=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: rootpassword
+      JWT_SECRET: ${JWT_SECRET:-nTgXmoPHl0cnCM8jJVgyu0QtH+uzahqT26dkWMk0+b0=}
+      JWT_EXPIRATION: ${JWT_EXPIRATION:-86400000}
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://host.docker.internal:9095/eureka
+      SPRING_CONFIG_IMPORT: configserver:http://host.docker.internal:8887
+      SPRING_PROFILES_ACTIVE: docker
+    depends_on:
+      auth-mysql:
+        condition: service_healthy
+    networks:
+      - agriculture-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  auth-mysql-data:
+
+networks:
+  agriculture-network:
+    driver: bridge
